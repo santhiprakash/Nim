@@ -931,12 +931,21 @@ proc replaceHookMagic*(c: PContext, n: PNode, kind: TTypeAttachedOp): PNode =
     let op = getAttachedOp(c.graph, t, kind)
     if op != nil:
       result[0] = newSymNode(op)
+    elif n[0].kind == nkSym and n[0].sym.magic == mAsgn:
+      # No lifted `=sink` exists for this type (e.g. a trivial type reached
+      # through a generic instantiation, whose replica bindingId has no
+      # attached ops registered). Lower the call to a real sink assignment
+      # here; leaving the magic call for codegen produces an assignment
+      # with an un-dereferenced `var` destination (#26772).
+      result = c.semAsgnOpr(c, n, nkSinkAsgn)
   of attachedAsgn:
     result = n
     let t = n[1].typ.skipTypes({tyAlias, tyVar, tySink})
     let op = getAttachedOp(c.graph, t, kind)
     if op != nil:
       result[0] = newSymNode(op)
+    elif n[0].kind == nkSym and n[0].sym.magic == mAsgn:
+      result = c.semAsgnOpr(c, n, nkAsgn)
   of attachedDeepCopy:
     result = n
     let t = n[1].typ.skipTypes({tyAlias, tyVar, tySink})

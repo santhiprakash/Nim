@@ -321,6 +321,12 @@ parameter and result types, not just their source-level shape. Use
   whole module, so the compiler now rejects them inside a routine with an error
   that says so. Before, `localPassC` there stopped a compiler built with
   assertions, and the others were accepted. Move the pragma to module level.
+- Fixed a bug where an explicit `=sink` or `=copy` call inside a generic proc
+  instantiated with a type that has no lifted hook (for example `int`) kept
+  the assignment magic unresolved, so code generation emitted an assignment
+  to the `var` parameter pointer itself instead of to the pointee. The call
+  is now lowered to a real assignment when no attached hook exists (bug
+  #26772).
 
 ## Tool changes
 
